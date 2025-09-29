@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COVID-19 Outcomes Classification | Data Science Project</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'healthcare-blue': '#1e40af',
+                        'data-teal': '#0891b2',
+                        'accent-cyan': '#06b6d4'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e40af 0%, #0891b2 50%, #06b6d4 100%);
+        }
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .section-fade {
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 0.8s ease forwards;
+        }
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .chart-bar {
+            transition: width 1s ease-in-out;
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-800 leading-relaxed">
+    <!-- Hero Section -->
+    <section class="gradient-bg text-white min-h-screen flex items-center justify-center relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10">
+            <svg class="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+                        <path d="M 10 0 L 0 0 0 10" fill="none" stroke="white" stroke-width="0.5"/>
+                    </pattern>
+                </defs>
+                <rect width="100" height="100" fill="url(#grid)" />
+                <circle cx="20" cy="30" r="2" fill="white" opacity="0.3"/>
+                <circle cx="80" cy="20" r="1.5" fill="white" opacity="0.4"/>
+                <circle cx="60" cy="70" r="2.5" fill="white" opacity="0.2"/>
+                <circle cx="30" cy="80" r="1" fill="white" opacity="0.5"/>
+            </svg>
+        </div>
+        <div class="container mx-auto px-6 text-center relative z-10">
+            <div class="mb-8">
+                <svg class="w-20 h-20 mx-auto mb-6 text-white opacity-90" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                </svg>
+            </div>
+            <h1 class="text-5xl md:text-6xl font-bold mb-6 leading-tight">
+                Project 2: Classification of<br>
+                <span class="text-accent-cyan">COVID-19 Outcomes</span>
+            </h1>
+            <p class="text-xl md:text-2xl mb-8 max-w-4xl mx-auto opacity-90">
+                Using vaccination rates, populations, and demographics to predict COVID-19 outcomes (Cases, Hospitalizations, Deaths)
+            </p>
+            <div class="flex flex-wrap justify-center gap-4 mt-8">
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg px-6 py-3">
+                    <span class="text-sm font-semibold">📊 Data Science</span>
+                </div>
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg px-6 py-3">
+                    <span class="text-sm font-semibold">🏥 Healthcare Analytics</span>
+                </div>
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg px-6 py-3">
+                    <span class="text-sm font-semibold">🤖 Machine Learning</span>
+                </div>
+            </div>
+        </div>
+        <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+            </svg>
+        </div>
+    </section>
+
+    <!-- Introduction -->
+    <section class="py-20 bg-gray-50">
+        <div class="container mx-auto px-6">
+            <div class="max-w-4xl mx-auto section-fade">
+                <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">Introduction</h2>
+                <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+                    <div class="flex items-start space-x-6">
+                        <div class="flex-shrink-0">
+                            <div class="w-16 h-16 bg-healthcare-blue rounded-full flex items-center justify-center">
+                                <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-2xl font-semibold mb-4 text-gray-800">Motivation</h3>
+                            <p class="text-lg text-gray-600 mb-6">
+                                The COVID-19 pandemic highlighted the critical need to understand how vaccination impacts health outcomes. By analyzing patterns in vaccination rates and demographic data, we can better predict and prepare for different types of COVID-19 outcomes.
+                            </p>
+                            <p class="text-lg text-gray-600 mb-6">
+                                This project utilizes comprehensive data from the U.S. Department of Health & Human Services to build predictive models that can classify COVID-19 outcomes based on vaccination status and demographic factors.
+                            </p>
+                            <a href="https://catalog.data.gov/dataset/covid-19-outcomes-by-vaccination-status" 
+                               target="_blank" 
+                               rel="noopener noreferrer"
+                               class="inline-flex items-center bg-healthcare-blue text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors duration-300">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                </svg>
+                                View Dataset
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Problem Statement -->
+    <section class="py-20 bg-white">
+        <div class="container mx-auto px-6">
+            <div class="max-w-6xl mx-auto section-fade">
+                <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">Problem Statement & Research Question</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-gradient-to-br from-healthcare-blue to-data-teal rounded-xl shadow-lg p-8 text-white card-hover">
+                        <div class="mb-6">
+                            <svg class="w-12 h-12 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4">Problem Statement</h3>
+                        <p class="text-lg opacity-90">
+                            Can we classify whether an observed record corresponds to a <strong>case</strong>, <strong>hospitalization</strong>, or <strong>death</strong> using vaccination rates, population demographics, and age group information?
+                        </p>
+                    </div>
+                    <div class="bg-gradient-to-br from-data-teal to-accent-cyan rounded-xl shadow-lg p-8 text-white card-hover">
+                        <div class="mb-6">
+                            <svg class="w-12 h-12 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4">Research Question</h3>
+                        <p class="text-lg opacity-90">
+                            How accurately can vaccination rates, ratios, age group, and population features predict whether the outcome is a case, hospitalization, or death?
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Data & Features -->
+    <section class="py-20 bg-gray-50">
+        <div class="container mx-auto px-6">
+            <div class="max-w-6xl mx-auto section-fade">
+                <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">Data & Features</h2>
+                
+                <div class="grid md:grid-cols-3 gap-8 mb-12">
+                    <div class="bg-white rounded-xl shadow-lg p-6 text-center card-hover">
+                        <div class="w-16 h-16 bg-healthcare-blue rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-2xl">💉</span>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-3">Vaccination Rates</h3>
+                        <p class="text-gray-600">Primary and booster vaccination percentages across different demographics</p>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-lg p-6 text-center card-hover">
+                        <div class="w-16 h-16 bg-data-teal rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-2xl">👥</span>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-3">Population Counts</h3>
+                        <p class="text-gray-600">Demographic population data and distribution metrics</p>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-lg p-6 text-center card-hover">
+                        <div class="w-16 h-16 bg-accent-cyan rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-2xl">📊</span>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-3">Age Categories</h3>
+                        <p class="text-gray-600">Grouped age ranges for demographic analysis</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-8">
+                    <h3 class="text-2xl font-semibold mb-6 text-center">Data Preprocessing Pipeline</h3>
+                    <div class="flex flex-wrap justify-center items-center gap-4">
+                        <div class="bg-blue-100 text-healthcare-blue px-4 py-2 rounded-full text-sm font-medium">
+                            🎯 Target Encoding
+                        </div>
+                        <div class="text-gray-400">→</div>
+                        <div class="bg-teal-100 text-data-teal px-4 py-2 rounded-full text-sm font-medium">
+                            👥 Age Grouping
+                        </div>
+                        <div class="text-gray-400">→</div>
+                        <div class="bg-cyan-100 text-accent-cyan px-4 py-2 rounded-full text-sm font-medium">
+                            🔧 Missing Values
+                        </div>
+                        <div class="text-gray-400">→</div>
+                        <div class="bg-purple-100 text-purple-600 px-4 py-2 rounded-full text-sm font-medium">
+                            🚫 Leakage Removal
+                        </div>
+                        <div class="text-gray-400">→</div>
+                        <div class="bg-green-100 text-green-600 px-4 py-2 rounded-full text-sm font-medium">
+                            ⚖️ Feature Scaling
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modeling -->
+    <section class="py-20 bg-white">
+        <div class="container mx-auto px-6">
+            <div class="max-w-6xl mx-auto section-fade">
+                <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">Modeling Approach</h2>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-gradient-to-b from-blue-50 to-blue-100 rounded-xl shadow-lg p-6 card-hover">
+                        <div class="text-center mb-4">
+                            <div class="w-12 h-12 bg-healthcare-blue rounded-full flex items-center justify-center mx-auto mb-3">
+                                <span class="text-white font-bold">LR</span>
+                            </div>
+                            <h3 class="text-lg font-semibold">Logistic Regression</h3>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="mb-2"><strong>Pros:</strong> Interpretable, fast</p>
+                            <p><strong>Cons:</strong> Linear assumptions</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-b from-green-50 to-green-100 rounded-xl shadow-lg p-6 card-hover">
+                        <div class="text-center mb-4">
+                            <div class="w-12 h-12 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <span class="text-white font-bold">DT</span>
+                            </div>
+                            <h3 class="text-lg font-semibold">Decision Tree</h3>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="mb-2"><strong>Pros:</strong> Easy to interpret</p>
+                            <p><strong>Cons:</strong> Prone to overfitting</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-b from-purple-50 to-purple-100 rounded-xl shadow-lg p-6 card-hover border-4 border-purple-300">
+                        <div class="text-center mb-4">
+                            <div class="w-12 h-12 bg-purple-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <span class="text-white font-bold">RF</span>
+                            </div>
+                            <h3 class="text-lg font-semibold">Random Forest</h3>
+                            <div class="text-xs text-purple-600 font-bold mt-1">⭐ BEST MODEL</div>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="mb-2"><strong>Pros:</strong> Robust, accurate</p>
+                            <p><strong>Cons:</strong> Less interpretable</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-b from-orange-50 to-orange-100 rounded-xl shadow-lg p-6 card-hover">
+                        <div class="text-center mb-4">
+                            <div class="w-12 h-12 bg-orange-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <span class="text-white font-bold">kNN</span>
+                            </div>
+                            <h3 class="text-lg font-semibold">k-Nearest Neighbors</h3>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="mb-2"><strong>Pros:</strong> Non-parametric</p>
+                            <p><strong>Cons:</strong> Computationally expensive</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Evaluation -->
+    <section class="py-20 bg-gray-50">
+        <div class="container mx-auto px-6">
+            <div class="max-w-6xl mx-auto section-fade">
+                <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">Model Evaluation</h2>
+                
+                <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+                    <h3 class="text-2xl font-semibold mb-6 text-center">Performance Metrics</h3>
+                    <div class="grid md:grid-cols-2 gap-8 mb-8">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-healthcare-blue rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-white text-2xl">🎯</span>
+                            </div>
+                            <h4 class="text-xl font-semibold mb-2">Accuracy</h4>
+                            <p class="text-gray-600">Overall correctness of predictions across all classes</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-data-teal rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-white text-2xl">⚖️</span>
+                            </div>
+                            <h4 class="text-xl font-semibold mb-2">Macro-F1</h4>
+                            <p class="text-gray-600">Balanced performance measure across imbalanced classes</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-xs font-bold">LR</span>
+                                </div>
+                                <span class="font-medium">Logistic Regression</span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-32 bg-gray-200 rounded-full h-4">
+                                    <div class="bg-blue-500 h-4 rounded-full chart-bar" style="width: 71%"></div>
+                                </div>
+                                <span class="font-bold text-lg">71%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-xs font-bold">DT</span>
+                                </div>
+                                <span class="font-medium">Decision Tree</span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-32 bg-gray-200 rounded-full h-4">
+                                    <div class="bg-green-500 h-4 rounded-full chart-bar" style="width: 84%"></div>
+                                </div>
+                                <span class="font-bold text-lg">84%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-xs font-bold">kNN</span>
+                                </div>
+                                <span class="font-medium">k-Nearest Neighbors</span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-32 bg-gray-200 rounded-full h-4">
+                                    <div class="bg-orange-500 h-4 rounded-full chart-bar" style="width: 79%"></div>
+                                </div>
+                                <span class="font-bold text-lg">79%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-4 bg-purple-100 rounded-lg border-2 border-purple-300">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-xs font-bold">RF</span>
+                                </div>
+                                <span class="font-medium">Random Forest</span>
+                                <span class="text-xs bg-purple-600 text-white px-2 py-1 rounded-full">WINNER</span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-32 bg-gray-200 rounded-full h-4">
+                                    <div class="bg-purple-600 h-4 rounded-full chart-bar" style="width: 89%"></div>
+                                </div>
+                                <span class="font-bold text-lg text-purple-600">89%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 p-6 bg-purple-50 rounded-lg text-center">
+                        <h4 class="text-xl font-bold text-purple-800 mb-2">🏆 Best Performance</h4>
+                        <p class="text-lg text-purple-700">
+                            Random Forest achieved <strong>~0.89 accuracy and macro-F1</strong>, making it the best-performing model for COVID-19 outcome classification.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Insights -->
+    <section class="py-20 bg-white">
+        <div class="container mx-auto px-6">
+            <div class="max-w-6xl mx-auto section-fade">
+                <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">Key Insights</h2>
+                
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl shadow-lg p-6 card-hover">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 bg-healthcare-blue rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl">💉</span>
+                            </div>
+                            <h3 class="text-xl font-semibold mb-3">Strong Vaccination Signal</h3>
+                        </div>
+                        <p class="text-gray-700 text-center">
+                            Vaccination and booster rates emerged as the strongest predictors of COVID-19 outcomes, demonstrating their critical importance in classification.
+                        </p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-xl shadow-lg p-6 card-hover">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl">🏥</span>
+                            </div>
+                            <h3 class="text-xl font-semibold mb-3">Hospitalization Challenge</h3>
+                        </div>
+                        <p class="text-gray-700 text-center">
+                            Hospitalizations proved to be the most difficult outcome to classify accurately, likely due to complex underlying factors and data ambiguity.
+                        </p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl shadow-lg p-6 card-hover">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl">👥</span>
+                            </div>
+                            <h3 class="text-xl font-semibold mb-3">Age Context</h3>
+                        </div>
+                        <p class="text-gray-700 text-center">
+                            Age group provides valuable context but is not a strong discriminator on its own, requiring combination with other features.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Impact -->
+    <section class="py-20 bg-gray-50">
+        <div class="container mx-auto px-6">
+            <div class="max-w-6xl mx-auto section-fade">
+                <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">Impact & Considerations</h2>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-white text-xl">📢</span>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold mb-2">Public Health Communication</h3>
+                                    <p class="text-gray-600">Can guide targeted messaging and vaccination campaigns based on outcome predictions.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-white text-xl">📋</span>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold mb-2">Policy Planning</h3>
+                                    <p class="text-gray-600">Supports evidence-based policy decisions and resource allocation strategies.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-12 h-12 bg-yellow-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-white text-xl">⚖️</span>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold mb-2">Equity Concerns</h3>
+                                    <p class="text-gray-600">Risk of masking important subgroup differences that require targeted interventions.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-white text-xl">⏰</span>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold mb-2">Temporal Considerations</h3>
+                                    <p class="text-gray-600">Models require regular retraining as COVID-19 variants and vaccination strategies evolve.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 bg-amber-50 border-l-4 border-amber-400 p-6 rounded-lg">
+                    <div class="flex items-start space-x-3">
+                        <svg class="w-6 h-6 text-amber-600 flex-shrink-0 mt-1" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L2 7v10c0 5.55 3.84 9.95 9 11 5.16-1.05 9-5.45 9-11V7l-10-5z"/>
+                        </svg>
+                        <div>
+                            <h4 class="text-lg font-semibold text-amber-800 mb-2">Ethical Note</h4>
+                            <p class="text-amber-700">
+                                This model should be used responsibly for population-level planning and communication, not for individual risk prediction or discriminatory practices.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key Takeaways -->
+    <section class="py-20 bg-healthcare-blue text-white">
+        <div class="container mx-auto px-6">
+            <div class="max-w-4xl mx-auto text-center section-fade">
+                <h2 class="text-4xl font-bold mb-12">Key Takeaways</h2>
+                
+                <div class="grid md:grid-cols-3 gap-8 mb-12">
+                    <div class="bg-white bg-opacity-10 backdrop-blur-sm rounded-xl p-6">
+                        <div class="text-4xl mb-4">🏆</div>
+                        <h3 class="text-xl font-semibold mb-3">Best Model</h3>
+                        <p class="opacity-90">Random Forest achieved ~0.89 accuracy and macro-F1 score</p>
+                    </div>
+                    
+                    <div class="bg-white bg-opacity-10 backdrop-blur-sm rounded-xl p-6">
+                        <div class="text-4xl mb-4">💡</div>
+                        <h3 class="text-xl font-semibold mb-3">Key Insight</h3>
+                        <p class="opacity-90">Vaccination rates are strong signals; hospitalizations remain challenging</p>
+                    </div>
+                    
+                    <div class="bg-white bg-opacity-10 backdrop-blur-sm rounded-xl p-6">
+                        <div class="text-4xl mb-4">📊</div>
+                        <h3 class="text-xl font-semibold mb-3">Recommendation</h3>
+                        <p class="opacity-90">Combine multiple metrics with careful, responsible communication</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white bg-opacity-10 backdrop-blur-sm rounded-xl p-8">
+                    <h3 class="text-2xl font-semibold mb-4">Project Impact</h3>
+                    <p class="text-lg opacity-90 leading-relaxed">
+                        This classification model demonstrates the power of machine learning in public health analytics, 
+                        providing insights that can inform policy decisions while highlighting the importance of ethical 
+                        considerations in healthcare AI applications.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- References -->
+<section class="py-20 bg-gray-50">
+  <div class="container mx-auto px-6">
+    <div class="max-w-4xl mx-auto section-fade">
+      <h2 class="text-4xl font-bold text-center mb-12 text-healthcare-blue">References & Sources</h2>
+
+      <div class="bg-white rounded-xl shadow-lg p-8">
+        <div class="space-y-6">
+
+          <!-- Item 1: Modeling + EDA Notebook -->
+          <div class="flex items-start space-x-4 p-4 bg-gray-50 rounded-lg">
+            <div class="w-8 h-8 bg-healthcare-blue rounded-full flex items-center justify-center flex-shrink-0">
+              <span class="text-white text-sm font-bold">1</span>
+            </div>
+            <div>
+              <h4 class="font-semibold mb-2">Modeling & EDA Notebook (Google Colab)</h4>
+              <p class="text-gray-600 mb-2">
+                Full pipeline: preprocessing, model training (Logistic Regression, Decision Tree, Random Forest, k-NN), evaluation (Accuracy & Macro-F1), and leakage checks.
+              </p>
+              <a href="https://colab.research.google.com/drive/1ViG3U0iEabfWnHQczXxMs-n-neeAwu65?usp=sharing"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="text-healthcare-blue hover:text-blue-700 underline">
+                Open Modeling & EDA Colab →
+              </a>
+            </div>
+          </div>
+
+          <!-- Item 2: Visualizations Notebook -->
+          <div class="flex items-start space-x-4 p-4 bg-gray-50 rounded-lg">
+            <div class="w-8 h-8 bg-data-teal rounded-full flex items-center justify-center flex-shrink-0">
+              <span class="text-white text-sm font-bold">2</span>
+            </div>
+            <div>
+              <h4 class="font-semibold mb-2">Visualizations Notebook (Google Colab)</h4>
+              <p class="text-gray-600 mb-2">
+                EDA charts used in the report: class distribution, outcomes by age group, rate boxplots, population-outcome scatter, and correlation heatmap.
+              </p>
+              <a href="https://colab.research.google.com/drive/1oEMgXS1SxtoCDNdJ7_U32dhOiJfaXqOD?usp=sharing"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="text-data-teal hover:text-teal-700 underline">
+                Open Visualizations Colab →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mt-12">
+        <p class="text-gray-600">
+          Notebooks include code, outputs, and annotations to reproduce results and figures from this website and the report.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12">
+        <div class="container mx-auto px-6 text-center">
+            <div class="mb-6">
+                <h3 class="text-2xl font-bold mb-2">COVID-19 Outcomes Classification</h3>
+                <p class="text-gray-400">A Data Science Project Portfolio</p>
+            </div>
+            <div class="border-t border-gray-700 pt-6">
+                <p class="text-gray-400">
+                    © 2024 Data Science Portfolio. Built with modern web technologies for academic and professional use.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Animate sections on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animationDelay = '0.2s';
+                    entry.target.classList.add('section-fade');
+                }
+            });
+        }, observerOptions);
+
+        // Observe all sections
+        document.querySelectorAll('section').forEach(section => {
+            observer.observe(section);
+        });
+
+        // Animate chart bars on scroll
+        const chartObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const bars = entry.target.querySelectorAll('.chart-bar');
+                    bars.forEach((bar, index) => {
+                        setTimeout(() => {
+                            bar.style.width = bar.style.width || '0%';
+                        }, index * 200);
+                    });
+                }
+            });
+        }, { threshold: 0.5 });
+
+        const chartSection = document.querySelector('.chart-bar').closest('section');
+        if (chartSection) {
+            chartObserver.observe(chartSection);
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9853853b35ecff80',t:'MTc1ODg5NzY2OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
